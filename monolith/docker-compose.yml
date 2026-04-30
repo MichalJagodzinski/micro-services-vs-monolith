@@ -1,0 +1,78 @@
+services:
+  monolith-db:
+    image: postgres:16-alpine
+    container_name: monolith-db
+    environment:
+      POSTGRES_DB: monolith_db
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+    ports:
+      - "5432:5432"
+    volumes:
+      - monolith-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d monolith_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  monolith:
+    build: .
+    container_name: monolith
+    environment:
+      DB_HOST: monolith-db
+      DB_PORT: 5432
+      DB_NAME: monolith_db
+      DB_USER: app
+      DB_PASSWORD: app
+    ports:
+      - "8080:8080"
+    depends_on:
+      monolith-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.48.1
+    container_name: monolith-prometheus
+    volumes:
+      - ../observability/prometheus/prometheus-monolith.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--web.enable-lifecycle'
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.2.3
+    container_name: monolith-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ../observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.7.0
+    container_name: monolith-toxiproxy
+    ports:
+      - "8474:8474"   # API
+      - "5433:5433"   # PG proxy port
+    restart: unless-stopped
+
+volumes:
+  monolith-db-data:
+  prometheus-data:
+  grafana-data:

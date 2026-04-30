@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: 2000
+        response-timeout: 30s
+      routes:
+        - id: order-service
+          uri: ${ORDER_URL:http://order-service:8081}
+          predicates:
+            - Path=/api/orders/**
+
+        - id: payment-service
+          uri: ${PAYMENT_URL:http://payment-service:8082}
+          predicates:
+            - Path=/api/payments/**
+
+        - id: document-service
+          uri: ${DOCUMENT_URL:http://document-service:8083}
+          predicates:
+            - Path=/api/documents/**
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,gateway
+  endpoint:
+    prometheus:
+      enabled: true
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5, 0.95, 0.99
+
+logging:
+  level:
+    root: INFO
+    org.springframework.cloud.gateway: INFO
+    com.thesis: INFO

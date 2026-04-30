@@ -1,0 +1,32 @@
+# Build artifacts
+**/build/
+**/.gradle/
+**/target/
+**/*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test results (generated)
+load-tests/results/*.json
+load-tests/results/*.csv
+load-tests/results/*.log
+load-tests/results/analysis/
+
+# Docker volumes
+**/postgres-data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Logs
+*.log
